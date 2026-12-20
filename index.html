@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141033">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Phone Buzzer - Top Answers Showdown</title>
+<style>
+:root{--c:#f6b93b;--night:#141033;--ink:#1f1a2e;--cream:#fff8ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--night);color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+.hidden{display:none!important}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+/* picker */
+#pick{overflow:auto;background:radial-gradient(120% 70% at 50% 0%,#2b2370 0%,var(--night) 70%)}
+.kick{font-size:12px;letter-spacing:.2em;font-weight:800;color:#f6b93b;text-align:center;margin-top:6px}
+h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px}
+.sub{text-align:center;opacity:.8;font-size:15px;margin:0 0 14px;line-height:1.4}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tcard{border:0;border-radius:20px;min-height:110px;padding:14px 10px;color:#fff;font-weight:900;font-size:20px;line-height:1.15;background:var(--tc);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18);text-shadow:0 1px 3px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.tcard small{font-size:12px;font-weight:800;letter-spacing:.14em;opacity:.9}
+.tcard.on{outline:5px solid #fff;outline-offset:2px}
+.lbl{font-size:13px;font-weight:800;letter-spacing:.12em;opacity:.75;margin:18px 0 6px}
+.inp{width:100%;font-size:20px;font-weight:700;padding:13px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;-webkit-user-select:text;user-select:text}
+.inp:focus{outline:0;border-color:#f6b93b}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.08);border:0;border-radius:14px;padding:13px 14px;color:#fff;font-size:16px;font-weight:700;text-align:left}
+.opt b{font-size:13px;border-radius:8px;padding:4px 9px;background:#3b3f5e;color:#c9c6dc;letter-spacing:.06em}
+.opt.on b{background:#21a067;color:#fff}
+.opt[disabled]{opacity:.45}
+.go{margin-top:18px;border:0;border-radius:20px;background:#f6b93b;color:var(--ink);font-size:24px;font-weight:900;padding:20px;width:100%}
+.note{font-size:13px;opacity:.7;text-align:center;line-height:1.45;margin-top:12px}
+/* buzzer */
+#buzz{background:var(--night);align-items:center}
+.bar{width:100%;display:flex;align-items:center;gap:10px}
+.bar .nm{flex:1;font-weight:900;font-size:22px;display:flex;align-items:center;gap:10px;min-width:0}
+.bar .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .dot{width:18px;height:18px;border-radius:50%;background:var(--c);flex:0 0 18px}
+.ic{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:800}
+.ic.off{background:#e2453a}
+.big{flex:1;display:flex;align-items:center;justify-content:center;width:100%}
+#btn{width:min(86vw,62vh);height:min(86vw,62vh);border-radius:50%;border:0;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--c);color:#fff;font-weight:900;font-size:min(17vw,12vh);letter-spacing:.04em;text-shadow:0 3px 10px rgba(0,0,0,.35);box-shadow:0 18px 0 rgba(0,0,0,.28),0 0 0 10px rgba(255,255,255,.08),0 30px 70px rgba(0,0,0,.5);transition:transform .06s,box-shadow .06s;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#btn small{font-size:min(5vw,3.4vh);letter-spacing:.12em;opacity:.95;margin-top:4px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#btn.down{transform:translateY(12px);box-shadow:0 6px 0 rgba(0,0,0,.28),0 0 0 10px rgba(255,255,255,.08),0 16px 40px rgba(0,0,0,.5)}
+#btn.wait{filter:saturate(.35) brightness(.8)}
+.tip{font-size:14px;opacity:.75;text-align:center;line-height:1.4;padding:0 6px}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20}
+#flash b{font-size:min(20vw,14vh);font-weight:900;color:var(--ink);letter-spacing:.03em}
+#flash span{font-size:min(8vw,5vh);font-weight:900;color:var(--ink);margin-top:6px;max-width:90vw;text-align:center}
+#flash.go{animation:fl 1.2s linear}
+#flash.calm{animation:fc 1.2s ease-out}
+@media (max-height:720px){.tcard{min-height:78px;font-size:18px;padding:10px 8px}.sub{margin-bottom:8px;font-size:14px}h1{font-size:26px}.lbl{margin:12px 0 5px}.opt{padding:10px 12px;font-size:15px}.inp{padding:10px 12px;font-size:18px}.go{margin-top:12px;padding:16px;font-size:22px}}
+@keyframes fl{0%,32%,66%{opacity:1;background:#fff}16%,49%,82%{opacity:1;background:var(--c)}100%{opacity:0}}
+@keyframes fc{0%{opacity:.95;background:var(--c)}100%{opacity:0;background:var(--c)}}
+</style>
+</head>
+<body>
+
+<section id="pick" class="scr">
+  <div class="kick">TOP ANSWERS SHOWDOWN</div>
+  <h1>Phone buzzer</h1>
+  <p class="sub">Pick your team, then tap <b>Ready</b>.<br>Turn your phone's volume up.</p>
+  <div class="teams" id="teams"></div>
+  <div class="lbl">TEAM NAME ON THIS PHONE</div>
+  <input class="inp" id="name" maxlength="22" autocomplete="off" enterkeyhint="done">
+  <div class="lbl">OPTIONS</div>
+  <div class="opts">
+    <button class="opt" id="oSound">Sound <b>ON</b></button>
+    <button class="opt" id="oVib">Vibrate <b>ON</b></button>
+    <button class="opt" id="oFlash">Flash screen <b>ON</b></button>
+    <button class="opt" id="oAwake">Keep screen on <b>ON</b></button>
+  </div>
+  <button class="go" id="ready">Ready &#9654;</button>
+  <p class="note">This page talks to nothing: no account, no app, no data sent. The host sees and hears which phone buzzes first and marks it on the TV.<br>Once open, it keeps working without internet.</p>
+</section>
+
+<section id="buzz" class="scr hidden">
+  <div class="bar"><div class="nm"><i class="dot"></i><span id="bName"></span></div><button class="ic" id="bSnd">Sound on</button><button class="ic" id="bBack">Team</button></div>
+  <div class="big"><button id="btn" aria-label="Buzz">BUZZ<small id="bSmall"></small></button></div>
+  <div class="tip" id="tip">Tap the big button the moment you know the answer.</div>
+</section>
+
+<div id="flash"><b>BUZZ!</b><span id="fName"></span></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var DEF = [{ n: "Team Gold", c: "#f6b93b" }, { n: "Team Coral", c: "#ff6b57" }, { n: "Team Teal", c: "#22b3a6" }, { n: "Team Violet", c: "#9278ff" }];
+  var KEY = "tas_buzzer_v1";
+  var S = { t: 0, n: "", c: "", snd: true, vib: true, fl: true, awake: true };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) for (var k in saved) S[k] = saved[k]; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function okColor(c) { return /^#?[0-9a-fA-F]{6}$/.test(c || "") ? (c[0] === "#" ? c : "#" + c) : ""; }
+
+  /* link from the TV's QR code: #t=2&n=Team%20Coral&c=ff6b57 */
+  var fromLink = false;
+  try {
+    var h = (location.hash || "").replace(/^#/, ""), p = {};
+    h.split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " ")); });
+    var t = parseInt(p.t, 10);
+    if (t >= 1 && t <= 4) { S.t = t - 1; S.n = (p.n || DEF[S.t].n).slice(0, 22); S.c = okColor(p.c) || DEF[S.t].c; fromLink = true; save(); }
+  } catch (e) {}
+  if (!S.c) S.c = DEF[S.t].c;
+  if (!S.n) S.n = DEF[S.t].n;
+
+  /* ---------- picker ---------- */
+  function renderPick() {
+    $("#teams").innerHTML = DEF.map(function (d, i) {
+      var c = i === S.t ? S.c : d.c, n = i === S.t ? S.n : d.n;
+      return '<button class="tcard' + (i === S.t ? " on" : "") + '" style="--tc:' + c + '" data-i="' + i + '"><small>TEAM ' + (i + 1) + "</small>" + esc(n) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".tcard"), function (b) {
+      b.onclick = function () { var i = +b.dataset.i; if (i !== S.t) { S.t = i; S.n = DEF[i].n; S.c = DEF[i].c; } save(); renderPick(); };
+    });
+    $("#name").value = S.n; readyTxt();
+    opt("#oSound", S.snd); opt("#oVib", S.vib); opt("#oFlash", S.fl); opt("#oAwake", S.awake);
+    if (!("vibrate" in navigator)) { $("#oVib").disabled = true; $("#oVib").querySelector("b").textContent = "N/A"; }
+    if (!("wakeLock" in navigator)) { $("#oAwake").disabled = true; $("#oAwake").querySelector("b").textContent = "N/A"; }
+  }
+  function readyTxt() { $("#ready").textContent = "Ready: " + ((S.n || "").trim() || DEF[S.t].n) + " \u25B6"; }
+  function opt(sel, on) { var b = $(sel); b.classList.toggle("on", !!on); b.querySelector("b").textContent = on ? "ON" : "OFF"; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  $("#name").oninput = function () { S.n = this.value; save(); var c = document.querySelector(".tcard.on"); if (c) c.innerHTML = "<small>TEAM " + (S.t + 1) + "</small>" + esc(S.n || DEF[S.t].n); readyTxt(); };
+  $("#name").onkeydown = function (e) { if (e.key === "Enter") this.blur(); };
+  $("#oSound").onclick = function () { S.snd = !S.snd; save(); opt("#oSound", S.snd); if (S.snd) { unlock(); play(); } };
+  $("#oVib").onclick = function () { S.vib = !S.vib; save(); opt("#oVib", S.vib); if (S.vib) vib([60]); };
+  $("#oFlash").onclick = function () { S.fl = !S.fl; save(); opt("#oFlash", S.fl); };
+  $("#oAwake").onclick = function () { S.awake = !S.awake; save(); opt("#oAwake", S.awake); };
+  $("#ready").onclick = function () { S.n = ($("#name").value || "").trim() || DEF[S.t].n; save(); unlock(); goBuzz(); };
+
+  /* ---------- buzzer ---------- */
+  function goBuzz() {
+    document.documentElement.style.setProperty("--c", S.c);
+    $("#bName").textContent = S.n; $("#fName").textContent = S.n; $("#bSmall").textContent = S.n;
+    $("#pick").classList.add("hidden"); $("#buzz").classList.remove("hidden");
+    sndBtn(); wake();
+  }
+  function sndBtn() { var b = $("#bSnd"); b.textContent = S.snd ? "Sound on" : "Sound off"; b.classList.toggle("off", !S.snd); }
+  $("#bSnd").onclick = function () { S.snd = !S.snd; save(); sndBtn(); if (S.snd) unlock(); };
+  $("#bBack").onclick = function () { $("#buzz").classList.add("hidden"); $("#pick").classList.remove("hidden"); renderPick(); };
+
+  var busy = false, BUZZES = 0;
+  function press(e) {
+    if (e) e.preventDefault();
+    if (busy) return;
+    busy = true; BUZZES++;
+    var b = $("#btn"); b.classList.add("down");
+    play(); vib([400, 120, 400]);
+    var f = $("#flash"); f.className = ""; void f.offsetWidth; f.className = S.fl ? "go" : "calm";
+    document.body.setAttribute("data-buzzes", BUZZES);
+    setTimeout(function () { b.classList.remove("down"); b.classList.add("wait"); }, 160);
+    setTimeout(function () { b.classList.remove("wait"); f.className = ""; busy = false; }, 1600);
+  }
+  var btn = $("#btn");
+  if (window.PointerEvent) btn.addEventListener("pointerdown", press);
+  else { btn.addEventListener("touchstart", press, { passive: false }); btn.addEventListener("mousedown", press); }
+  btn.addEventListener("click", function (e) { e.preventDefault(); });
+  btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  document.addEventListener("keydown", function (e) { if (!$("#buzz").classList.contains("hidden") && (e.key === " " || e.key === "Enter")) press(e); });
+
+  function vib(p) { try { if (S.vib && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  var WL = null;
+  function wake() { try { if (S.awake && navigator.wakeLock && !WL) navigator.wakeLock.request("screen").then(function (l) { WL = l; l.addEventListener("release", function () { WL = null; }); }).catch(function () {}); } catch (e) {} }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && !$("#buzz").classList.contains("hidden")) wake(); });
+
+  /* ---------- sound: made on the phone, a different sound for each team ---------- */
+  var RATE = 22050, AC = null, BUF = {}, AUD = {};
+  function synth(team) {
+    var dur = 1.0, n = Math.floor(RATE * dur), d = new Float32Array(n), i, t, v, env;
+    for (i = 0; i < n; i++) {
+      t = i / RATE; env = Math.min(1, t / 0.01) * Math.min(1, (dur - t) / 0.06);
+      if (team === 0) { /* low classic buzzer */
+        v = 0; [150, 300, 450, 600].forEach(function (h, k) { v += ((t * h) % 1 < 0.5 ? 1 : -1) * [0.6, 0.3, 0.2, 0.12][k]; });
+      } else if (team === 1) { /* high triple beep */
+        var on = (t % 0.3) < 0.2; v = on ? ((t * 1046) % 1 < 0.5 ? 1 : -1) * 0.9 : 0;
+      } else if (team === 2) { /* rising whoop */
+        v = Math.sin(2 * Math.PI * (380 * t + 900 * Math.pow(t % 0.5, 2))) > 0 ? 0.85 : -0.85;
+      } else { /* two-tone ding-dong */
+        var hi = (t % 0.5) < 0.25; v = Math.sin(2 * Math.PI * (hi ? 880 : 660) * t) * 0.6 + Math.sin(2 * Math.PI * (hi ? 1760 : 1320) * t) * 0.25;
+        v = Math.tanh(v * 2.2) * 0.95;
+      }
+      d[i] = Math.max(-1, Math.min(1, Math.tanh(v * 1.6) * 0.98)) * env;
+    }
+    return d;
+  }
+  function wav(d) {
+    var b = new ArrayBuffer(44 + d.length * 2), w = new DataView(b), s = function (o, str) { for (var i = 0; i < str.length; i++) w.setUint8(o + i, str.charCodeAt(i)); };
+    s(0, "RIFF"); w.setUint32(4, 36 + d.length * 2, true); s(8, "WAVE"); s(12, "fmt "); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true);
+    w.setUint32(24, RATE, true); w.setUint32(28, RATE * 2, true); w.setUint16(32, 2, true); w.setUint16(34, 16, true); s(36, "data"); w.setUint32(40, d.length * 2, true);
+    for (var i = 0; i < d.length; i++) w.setInt16(44 + i * 2, d[i] * 32767, true);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  }
+  /* iPhone without the audio-session switch: use an <audio> element so the sound still plays when the silent switch is on */
+  var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var USE_EL = IOS && !navigator.audioSession;
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  function unlock() {
+    try {
+      if (USE_EL) {
+        if (!AUD[S.t]) { AUD[S.t] = new Audio(wav(synth(S.t))); AUD[S.t].preload = "auto"; }
+        var a = AUD[S.t]; a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; });
+        return;
+      }
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      if (!BUF[S.t]) { var d = synth(S.t), buf = AC.createBuffer(1, d.length, RATE); buf.getChannelData(0).set(d); BUF[S.t] = buf; }
+    } catch (e) {}
+  }
+  function play() {
+    document.body.setAttribute("data-sound", S.snd ? "played" : "muted");
+    if (!S.snd) return;
+    try {
+      if (USE_EL) { unlock(); var a = AUD[S.t]; a.muted = false; a.volume = 1; a.currentTime = 0; a.play(); return; }
+      unlock(); if (!AC) return;
+      var src = AC.createBufferSource(), g = AC.createGain(); src.buffer = BUF[S.t]; g.gain.value = 1; src.connect(g).connect(AC.destination); src.start();
+    } catch (e) {}
+  }
+
+  /* ---------- works offline once opened (only when served from a website) ---------- */
+  try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
+
+  renderPick();
+})();
+</script>
+</body>
+</html>
