@@ -98,13 +98,20 @@ h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px}
   function okColor(c) { return /^#?[0-9a-fA-F]{6}$/.test(c || "") ? (c[0] === "#" ? c : "#" + c) : ""; }
 
   /* link from the TV's QR code: #t=2&n=Team%20Coral&c=ff6b57 */
-  var fromLink = false;
-  try {
-    var h = (location.hash || "").replace(/^#/, ""), p = {};
-    h.split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " ")); });
-    var t = parseInt(p.t, 10);
-    if (t >= 1 && t <= 4) { S.t = t - 1; S.n = (p.n || DEF[S.t].n).slice(0, 22); S.c = okColor(p.c) || DEF[S.t].c; fromLink = true; save(); }
-  } catch (e) {}
+  var fromLink = false, lastHash = null;
+  function readLink() {
+    var h = (location.hash || "").replace(/^#/, "");
+    if (h === lastHash) return false;
+    lastHash = h;
+    try {
+      var p = {};
+      h.split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " ")); });
+      var t = parseInt(p.t, 10);
+      if (t >= 1 && t <= 4) { S.t = t - 1; S.n = (p.n || DEF[S.t].n).slice(0, 22); S.c = okColor(p.c) || DEF[S.t].c; fromLink = true; save(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  readLink();
   if (!S.c) S.c = DEF[S.t].c;
   if (!S.n) S.n = DEF[S.t].n;
 
@@ -199,11 +206,22 @@ h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px}
   var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var USE_EL = IOS && !navigator.audioSession;
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  /* <audio> path: the muted "unlock" play runs once per team sound (on Ready), never inside a real buzz,
+     and its pause is skipped if a real buzz has started meanwhile */
+  var UNL = {}, LIVE = {};
+  function el(t) {
+    if (!AUD[t]) { var a = new Audio(wav(synth(t))); a.preload = "auto"; a.addEventListener("ended", function () { LIVE[t] = false; }); AUD[t] = a; }
+    return AUD[t];
+  }
   function unlock() {
     try {
       if (USE_EL) {
-        if (!AUD[S.t]) { AUD[S.t] = new Audio(wav(synth(S.t))); AUD[S.t].preload = "auto"; }
-        var a = AUD[S.t]; a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; });
+        var t = S.t, a = el(t);
+        if (UNL[t] || LIVE[t]) return;
+        UNL[t] = true; a.muted = true;
+        var pr = a.play();
+        if (pr && pr.then) pr.then(function () { if (!LIVE[t]) { a.pause(); a.currentTime = 0; } a.muted = false; }).catch(function () { a.muted = false; UNL[t] = false; });
+        else { if (!LIVE[t]) { a.pause(); a.currentTime = 0; } a.muted = false; }
         return;
       }
       AC = AC || new (window.AudioContext || window.webkitAudioContext)();
@@ -215,7 +233,13 @@ h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px}
     document.body.setAttribute("data-sound", S.snd ? "played" : "muted");
     if (!S.snd) return;
     try {
-      if (USE_EL) { unlock(); var a = AUD[S.t]; a.muted = false; a.volume = 1; a.currentTime = 0; a.play(); return; }
+      if (USE_EL) {
+        var t = S.t, a = el(t);
+        LIVE[t] = true; a.muted = false; a.volume = 1;
+        try { a.currentTime = 0; } catch (e) {}
+        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { LIVE[t] = false; });
+        return;
+      }
       unlock(); if (!AC) return;
       var src = AC.createBufferSource(), g = AC.createGain(); src.buffer = BUF[S.t]; g.gain.value = 1; src.connect(g).connect(AC.destination); src.start();
     } catch (e) {}
@@ -223,6 +247,14 @@ h1{font-family:Georgia,serif;font-size:30px;text-align:center;margin:4px 0 2px}
 
   /* ---------- works offline once opened (only when served from a website) ---------- */
   try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
+
+  /* a new team code opened in the same tab: show that team (tap Ready again so the sound is unlocked) */
+  function onLink() { if (readLink()) { $("#buzz").classList.add("hidden"); $("#pick").classList.remove("hidden"); renderPick(); } }
+  window.addEventListener("hashchange", onLink);
+  window.addEventListener("popstate", onLink);
+  window.addEventListener("pageshow", onLink);
+  window.addEventListener("focus", onLink);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") onLink(); });
 
   renderPick();
 })();
